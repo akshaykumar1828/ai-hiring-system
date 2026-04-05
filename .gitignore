@@ -1,0 +1,14 @@
+# ENV
+.env
+
+# Python
+__pycache__/
+*.pyc
+venv/
+
+# DB
+*.db
+
+# Gmail secrets
+credentials.json
+token.json

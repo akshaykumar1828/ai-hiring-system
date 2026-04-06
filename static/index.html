@@ -1,0 +1,635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>HireBot — Autonomous Hiring System</title>
+<style>
+:root{
+  --bg:#0a0c14;--surface:#11141f;--card:#181c2e;--border:#252942;
+  --text:#e2e8f0;--muted:#64748b;--accent:#6366f1;--accent2:#818cf8;
+  --green:#10b981;--blue:#3b82f6;--yellow:#f59e0b;--red:#ef4444;
+  --radius:14px;--sidebar:240px;
+}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:14px}
+
+/* ── LOGIN ── */
+.login-wrap{min-height:100vh;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 60% 40%,rgba(99,102,241,.12) 0%,transparent 60%)}
+.login-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:40px;width:380px}
+.login-logo{text-align:center;margin-bottom:28px}
+.login-logo .icon{font-size:40px;display:block;margin-bottom:10px}
+.login-logo h1{font-size:22px;font-weight:700;color:var(--accent2)}
+.login-logo p{color:var(--muted);font-size:13px;margin-top:4px}
+.form-group{margin-bottom:16px}
+.form-group label{display:block;font-size:12px;color:var(--muted);margin-bottom:6px;text-transform:uppercase;letter-spacing:.5px}
+.form-group input{width:100%;background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:10px 14px;color:var(--text);font-size:14px;outline:none;transition:border .15s}
+.form-group input:focus{border-color:var(--accent)}
+.btn{padding:10px 20px;border-radius:8px;border:none;cursor:pointer;font-size:14px;font-weight:600;transition:all .15s;display:inline-flex;align-items:center;gap:6px}
+.btn-primary{background:var(--accent);color:#fff;width:100%;justify-content:center}
+.btn-primary:hover{background:var(--accent2)}
+.btn-outline{background:transparent;color:var(--text);border:1px solid var(--border)}
+.btn-outline:hover{background:var(--card)}
+.btn-success{background:var(--green);color:#fff}
+.btn-danger{background:var(--red);color:#fff}
+.btn-sm{padding:6px 12px;font-size:12px}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.login-error{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.3);color:#f87171;padding:10px 14px;border-radius:8px;font-size:13px;margin-bottom:14px;display:none}
+.login-hint{text-align:center;color:var(--muted);font-size:12px;margin-top:16px}
+
+/* ── APP SHELL ── */
+#app{display:none}
+.sidebar{width:var(--sidebar);background:var(--surface);border-right:1px solid var(--border);position:fixed;top:0;left:0;bottom:0;display:flex;flex-direction:column;padding:20px 0;z-index:100}
+.logo{padding:0 18px 20px;border-bottom:1px solid var(--border)}
+.logo h1{font-size:18px;font-weight:700;color:var(--accent2)}
+.logo p{font-size:11px;color:var(--muted);margin-top:2px}
+.nav{padding:12px 10px;flex:1;overflow-y:auto}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;cursor:pointer;color:var(--muted);font-size:13px;font-weight:500;transition:all .15s;margin-bottom:2px}
+.nav-item:hover{background:var(--card);color:var(--text)}
+.nav-item.active{background:var(--accent);color:#fff}
+.nav-item .ico{font-size:15px;width:18px;text-align:center}
+.sidebar-footer{padding:14px 18px;border-top:1px solid var(--border);font-size:12px;color:var(--muted)}
+.online-dot{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--green);margin-right:6px;animation:blink 2s infinite}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+.main{margin-left:var(--sidebar);min-height:100vh}
+.topbar{background:var(--surface);border-bottom:1px solid var(--border);padding:14px 24px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:50}
+.topbar h2{font-size:17px;font-weight:600}
+.topbar-right{display:flex;align-items:center;gap:8px}
+.user-chip{background:var(--card);border:1px solid var(--border);border-radius:20px;padding:5px 12px;font-size:12px;color:var(--muted)}
+.content{padding:22px 24px}
+.page{display:none}.page.active{display:block}
+
+/* ── STAT CARDS ── */
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(165px,1fr));gap:14px;margin-bottom:22px}
+.sc{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+.sc .lbl{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.5px}
+.sc .val{font-size:26px;font-weight:700;margin:8px 0 3px}
+.sc .sub{font-size:11px;color:var(--muted)}
+.sc.g .val{color:var(--green)}.sc.b .val{color:var(--blue)}
+.sc.y .val{color:var(--yellow)}.sc.r .val{color:var(--red)}.sc.p .val{color:var(--accent2)}
+
+/* ── TABLE ── */
+.tbl-wrap{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);overflow:hidden;margin-bottom:20px}
+.tbl-head{padding:14px 18px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
+.tbl-head h3{font-size:14px;font-weight:600}
+.filter-row{padding:10px 18px;display:flex;gap:6px;flex-wrap:wrap;border-bottom:1px solid var(--border)}
+.fb{padding:4px 12px;border-radius:16px;border:1px solid var(--border);background:transparent;color:var(--muted);font-size:12px;cursor:pointer;transition:all .15s}
+.fb:hover{border-color:var(--accent);color:var(--text)}.fb.active{background:var(--accent);border-color:var(--accent);color:#fff}
+.search-box{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:7px 12px;color:var(--text);font-size:13px;width:200px;outline:none}
+.search-box:focus{border-color:var(--accent)}
+table{width:100%;border-collapse:collapse}
+th{padding:10px 14px;text-align:left;font-size:11px;font-weight:600;color:var(--muted);text-transform:uppercase;letter-spacing:.5px;background:var(--surface);border-bottom:1px solid var(--border)}
+td{padding:11px 14px;border-bottom:1px solid var(--border);font-size:13px}
+tr:last-child td{border:none}
+tr:hover td{background:rgba(99,102,241,.04);cursor:pointer}
+.badge{padding:3px 9px;border-radius:16px;font-size:11px;font-weight:600;display:inline-block}
+.fast-track{background:rgba(16,185,129,.12);color:#34d399}
+.standard{background:rgba(59,130,246,.12);color:#60a5fa}
+.review{background:rgba(245,158,11,.12);color:#fbbf24}
+.reject{background:rgba(239,68,68,.12);color:#f87171}
+.eb{padding:2px 8px;border-radius:10px;font-size:11px;font-weight:500}
+.e-pending{background:rgba(107,114,128,.15);color:var(--muted)}
+.e-sent{background:rgba(59,130,246,.12);color:#60a5fa}
+.e-replied{background:rgba(16,185,129,.12);color:#34d399}
+.e-completed{background:rgba(99,102,241,.12);color:var(--accent2)}
+.score-row{display:flex;align-items:center;gap:6px}
+.sbar{flex:1;height:4px;background:var(--border);border-radius:2px;overflow:hidden}
+.sbar .sf{height:100%;border-radius:2px}
+.pgn{padding:14px 18px;display:flex;align-items:center;justify-content:space-between;border-top:1px solid var(--border)}
+.pgn-info{font-size:12px;color:var(--muted)}
+.pgn-btns{display:flex;gap:6px}
+.pb{padding:5px 10px;border-radius:6px;border:1px solid var(--border);background:transparent;color:var(--text);font-size:12px;cursor:pointer}
+.pb.on{background:var(--accent);border-color:var(--accent)}
+.pb:disabled{opacity:.3;cursor:not-allowed}
+
+/* ── CHART BARS ── */
+.chart-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-bottom:22px}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);padding:18px}
+.chart-card h3{font-size:13px;font-weight:600;margin-bottom:14px}
+.brow{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.blbl{width:85px;font-size:11px;color:var(--muted);text-align:right}
+.btrk{flex:1;height:20px;background:var(--surface);border-radius:4px;overflow:hidden}
+.bfll{height:100%;border-radius:4px;display:flex;align-items:center;padding-left:6px;font-size:10px;font-weight:700;color:#fff;transition:width .6s}
+.bcnt{width:36px;font-size:11px;color:var(--muted)}
+
+/* ── MODAL ── */
+.overlay{display:none;position:fixed;inset:0;background:rgba(0,0,0,.65);z-index:200;align-items:center;justify-content:center}
+.overlay.open{display:flex}
+.modal{background:var(--card);border:1px solid var(--border);border-radius:var(--radius);width:700px;max-width:95vw;max-height:88vh;overflow-y:auto;padding:26px}
+.modal h2{font-size:18px;margin-bottom:18px;display:flex;align-items:center;justify-content:space-between}
+.mc{cursor:pointer;color:var(--muted);font-size:20px;line-height:1}
+.dg{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:16px}
+.di label{font-size:11px;color:var(--muted);text-transform:uppercase;display:block;margin-bottom:3px}
+.di span{font-size:13px}
+.sb-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:16px}
+.sbi{background:var(--surface);border-radius:8px;padding:11px;text-align:center}
+.sbi .sv{font-size:20px;font-weight:700}.sbi .sl{font-size:11px;color:var(--muted);margin-top:2px}
+.ans-box{background:var(--surface);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:12px;line-height:1.65;font-size:13px}
+.ans-box h4{font-size:11px;color:var(--muted);text-transform:uppercase;margin-bottom:7px}
+.tags{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}
+.kw{background:rgba(99,102,241,.1);border:1px solid rgba(99,102,241,.25);color:var(--accent2);padding:2px 7px;border-radius:4px;font-size:11px}
+.fl{background:rgba(239,68,68,.1);border:1px solid rgba(239,68,68,.25);color:#f87171;padding:2px 7px;border-radius:4px;font-size:11px}
+
+/* ── AI INFO PANEL ── */
+.ai-panel{background:rgba(99,102,241,.06);border:1px solid rgba(99,102,241,.2);border-radius:10px;padding:14px;margin-bottom:16px}
+.ai-panel h4{font-size:12px;color:var(--accent2);margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.ai-panel ul{padding-left:16px;color:var(--muted);font-size:12px;line-height:1.8}
+
+/* ── TOAST ── */
+.toasts{position:fixed;bottom:20px;right:20px;z-index:999;display:flex;flex-direction:column;gap:8px}
+.toast{background:var(--card);border:1px solid var(--border);border-radius:8px;padding:11px 14px;font-size:13px;max-width:300px;animation:slide .2s ease}
+.toast.ok{border-left:3px solid var(--green)}.toast.err{border-left:3px solid var(--red)}.toast.inf{border-left:3px solid var(--blue)}
+@keyframes slide{from{transform:translateX(120%);opacity:0}to{transform:none;opacity:1}}
+
+/* ── MISC ── */
+.loading{display:flex;align-items:center;justify-content:center;padding:50px;color:var(--muted);gap:10px}
+.spin{width:16px;height:16px;border:2px solid var(--border);border-top-color:var(--accent);border-radius:50%;animation:rot .7s linear infinite}
+@keyframes rot{to{transform:rotate(360deg)}}
+.empty{text-align:center;padding:50px;color:var(--muted)}
+.empty .ico{font-size:36px;margin-bottom:10px}
+.insight-box{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:16px;margin-bottom:16px;font-size:13px;line-height:1.75;white-space:pre-wrap}
+.insight-meta{font-size:11px;color:var(--muted);margin-bottom:8px}
+.two-col{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+</style>
+</head>
+<body>
+
+<!-- ── LOGIN ── -->
+<div id="login-page">
+  <div class="login-wrap">
+    <div class="login-card">
+      <div class="login-logo">
+        <span class="icon">🤖</span>
+        <h1>HireBot</h1>
+        <p>Autonomous Hiring System — Secure Login</p>
+      </div>
+      <div class="login-error" id="login-err"></div>
+      <div class="form-group">
+        <label>Username</label>
+        <input id="u" type="text" placeholder="admin" value="admin" autocomplete="username">
+      </div>
+      <div class="form-group">
+        <label>Password</label>
+        <input id="p" type="password" placeholder="••••••••" value="Admin@123" autocomplete="current-password">
+      </div>
+      <button class="btn btn-primary" onclick="doLogin()">Login →</button>
+      <div class="login-hint">
+        Default: admin / Admin@123<br>
+        Change accounts in <code>.env → RECRUITER_ACCOUNTS</code>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ── APP ── -->
+<div id="app">
+  <aside class="sidebar">
+    <div class="logo">
+      <h1>🤖 HireBot</h1>
+      <p>Autonomous Hiring System</p>
+    </div>
+    <nav class="nav">
+      <div class="nav-item active" onclick="go('dashboard')"><span class="ico">📊</span>Dashboard</div>
+      <div class="nav-item" onclick="go('candidates')"><span class="ico">👥</span>Candidates</div>
+      <div class="nav-item" onclick="go('emails')"><span class="ico">✉️</span>Emails</div>
+      <div class="nav-item" onclick="go('anticheat')"><span class="ico">🛡️</span>Anti-Cheat</div>
+      <div class="nav-item" onclick="go('insights')"><span class="ico">🧠</span>AI Insights</div>
+    </nav>
+    <div class="sidebar-footer">
+      <span class="online-dot"></span>System Online
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="topbar">
+      <h2 id="ptitle">Dashboard</h2>
+      <div class="topbar-right">
+        <span class="user-chip" id="user-chip">👤 —</span>
+        <button class="btn btn-outline btn-sm" onclick="resetAndLoad()">🔄 Reset & Load Data</button>
+        <button class="btn btn-success btn-sm" onclick="sendEmails()">✉ Send Emails</button>
+        <button class="btn btn-outline btn-sm" onclick="logout()">Logout</button>
+      </div>
+    </div>
+
+    <div class="content">
+
+      <!-- DASHBOARD -->
+      <div id="page-dashboard" class="page active">
+        <div class="stat-grid" id="sg"></div>
+        <div class="chart-grid">
+          <div class="chart-card"><h3>Tier Distribution</h3><div id="tier-chart"></div></div>
+          <div class="chart-card"><h3>Email Status</h3><div id="email-chart"></div></div>
+        </div>
+        <div class="ai-panel">
+          <h4>🤖 Where AI is Used in this System</h4>
+          <ul>
+            <li><strong>Scoring (core/scorer.py)</strong> — 40+ ChatGPT phrase patterns detect AI-written answers</li>
+            <li><strong>Email Generation (emails/email_engine.py)</strong> — Groq LLaMA 3.3 70B writes personalized emails per candidate</li>
+            <li><strong>Anti-Cheat</strong> — Structural pattern detection (Firstly/Secondly, uniform paragraphs)</li>
+            <li><strong>Learning Insights</strong> — Groq analyzes hiring patterns and generates actionable recommendations</li>
+            <li><strong>All LLM APIs are FREE</strong> — Groq (primary) + Gemini (fallback). No credit card needed.</li>
+          </ul>
+        </div>
+        <div class="tbl-wrap">
+          <div class="tbl-head"><h3>🏆 Top 20 Candidates</h3><button class="btn btn-outline btn-sm" onclick="go('candidates')">View All →</button></div>
+          <div id="lb-body"></div>
+        </div>
+      </div>
+
+      <!-- CANDIDATES -->
+      <div id="page-candidates" class="page">
+        <div class="tbl-wrap">
+          <div class="tbl-head">
+            <h3>All Candidates</h3>
+            <input class="search-box" placeholder="🔍 Search name / email…" oninput="debSearch(this.value)">
+          </div>
+          <div class="filter-row" id="frow">
+            <button class="fb active" onclick="setF('')">All</button>
+            <button class="fb" onclick="setF('fast-track')">🟢 Fast-Track</button>
+            <button class="fb" onclick="setF('standard')">🔵 Standard</button>
+            <button class="fb" onclick="setF('review')">🟡 Review</button>
+            <button class="fb" onclick="setF('reject')">🔴 Reject</button>
+          </div>
+          <div id="cand-body"></div>
+          <div class="pgn">
+            <span class="pgn-info" id="pgn-info">—</span>
+            <div class="pgn-btns">
+              <button class="pb" id="pbprev" onclick="chPage(-1)">← Prev</button>
+              <button class="pb" id="pbnext" onclick="chPage(1)">Next →</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- EMAILS -->
+      <div id="page-emails" class="page">
+        <div class="stat-grid" id="email-sg"></div>
+        <div class="tbl-wrap">
+          <div class="tbl-head">
+            <h3>Email Campaign — Fast-Track / Standard / Review Only</h3>
+            <button class="btn btn-success btn-sm" onclick="sendEmails()">✉ Send Now</button>
+          </div>
+          <div id="email-body"></div>
+        </div>
+      </div>
+
+      <!-- ANTI-CHEAT -->
+      <div id="page-anticheat" class="page">
+        <div class="stat-grid" id="ac-sg"></div>
+        <div class="two-col">
+          <div class="tbl-wrap">
+            <div class="tbl-head"><h3>🤖 AI-Written Responses</h3></div>
+            <div id="ai-body"></div>
+          </div>
+          <div class="tbl-wrap">
+            <div class="tbl-head"><h3>📋 Copy Ring Clusters</h3></div>
+            <div id="cr-body"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- INSIGHTS -->
+      <div id="page-insights" class="page">
+        <div class="tbl-wrap" style="margin-bottom:16px">
+          <div class="tbl-head">
+            <h3>🧠 AI-Generated Hiring Insights (Groq LLaMA 3.3 70B)</h3>
+            <button class="btn btn-primary btn-sm" onclick="triggerInsight()">⚡ Generate Now</button>
+          </div>
+          <div id="insights-body" style="padding:18px"></div>
+        </div>
+      </div>
+
+    </div>
+  </main>
+</div>
+
+<!-- MODAL -->
+<div class="overlay" id="modal" onclick="closeMod(event)">
+  <div class="modal"><h2><span id="modal-title">Candidate</span><span class="mc" onclick="closeModDirect()">✕</span></h2><div id="modal-body"></div></div>
+</div>
+
+<div class="toasts" id="toasts"></div>
+
+<script>
+// ── State ────────────────────────────────────────────────────────
+let TOKEN = localStorage.getItem('hirebot_token') || '';
+let USER  = localStorage.getItem('hirebot_user')  || '';
+let curPage=1, curFilter='', curSearch='', totalPg=1, stimer=null;
+
+// ── Auth ─────────────────────────────────────────────────────────
+async function doLogin(){
+  const u=document.getElementById('u').value.trim();
+  const p=document.getElementById('p').value;
+  const err=document.getElementById('login-err');
+  err.style.display='none';
+  try{
+    const fd=new FormData(); fd.append('username',u); fd.append('password',p);
+    const r=await fetch('/auth/login',{method:'POST',body:fd});
+    const d=await r.json();
+    if(!r.ok){err.style.display='block';err.textContent=d.detail||'Login failed';return;}
+    TOKEN=d.access_token; USER=d.username;
+    localStorage.setItem('hirebot_token',TOKEN);
+    localStorage.setItem('hirebot_user',USER);
+    showApp();
+  }catch(e){err.style.display='block';err.textContent='Connection error — is the server running?'}
+}
+
+function logout(){
+  localStorage.removeItem('hirebot_token'); localStorage.removeItem('hirebot_user');
+  TOKEN=''; USER='';
+  document.getElementById('app').style.display='none';
+  document.getElementById('login-page').style.display='block';
+}
+
+function showApp(){
+  document.getElementById('login-page').style.display='none';
+  document.getElementById('app').style.display='block';
+  document.getElementById('user-chip').textContent='👤 '+USER;
+  go('dashboard');
+}
+
+// Auto-login if token exists
+if(TOKEN){
+  fetch('/auth/me',{headers:{Authorization:'Bearer '+TOKEN}})
+    .then(r=>r.ok?r.json():Promise.reject())
+    .then(()=>showApp())
+    .catch(logout);
+}
+
+// ── API ──────────────────────────────────────────────────────────
+async function api(url,opts={}){
+  opts.headers={...(opts.headers||{}),Authorization:'Bearer '+TOKEN};
+  const r=await fetch(url,opts);
+  if(r.status===401){logout();return null;}
+  if(!r.ok){const d=await r.json().catch(()=>({}));throw new Error(d.detail||r.statusText);}
+  return r.json();
+}
+
+// ── Toast ────────────────────────────────────────────────────────
+function toast(msg,type='inf'){
+  const t=document.createElement('div');
+  t.className=`toast ${type}`; t.textContent=msg;
+  document.getElementById('toasts').appendChild(t);
+  setTimeout(()=>t.remove(),4000);
+}
+
+// ── Nav ──────────────────────────────────────────────────────────
+function go(pg){
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  document.getElementById('page-'+pg).classList.add('active');
+  document.querySelector(`.nav-item[onclick="go('${pg}')"]`).classList.add('active');
+  const titles={dashboard:'Dashboard',candidates:'Candidates',emails:'Email Campaign',anticheat:'Anti-Cheat Detector',insights:'AI Insights'};
+  document.getElementById('ptitle').textContent=titles[pg]||pg;
+  if(pg==='dashboard')  loadDash();
+  if(pg==='candidates') loadCands();
+  if(pg==='emails')     loadEmails();
+  if(pg==='anticheat')  loadAC();
+  if(pg==='insights')   loadInsights();
+}
+
+// ── Score helpers ─────────────────────────────────────────────────
+function sc(s){return s>=70?'#10b981':s>=50?'#3b82f6':s>=30?'#f59e0b':'#ef4444'}
+function tierBadge(slug,lbl){return `<span class="badge ${slug}">${lbl}</span>`}
+function eBadge(st){return `<span class="eb e-${st}">${st}</span>`}
+
+// ── RESET & LOAD ─────────────────────────────────────────────────
+async function resetAndLoad(){
+  if(!confirm('This will WIPE the database and reload all 2000 candidates.\nAre you sure?')) return;
+  toast('Wiping database…','inf');
+  try{
+    await api('/api/reset',{method:'POST'});
+    toast('Database wiped. Loading candidates…','inf');
+    const r=await api('/api/load-data',{method:'POST'});
+    toast(r.message,'ok');
+    go('dashboard');
+  }catch(e){toast('Error: '+e.message,'err');}
+}
+
+// Auto-reset on page load (fresh state every reload)
+// window.addEventListener('load',async()=>{
+//   if(!TOKEN) return;
+//   // Only auto-reset if there's existing data to avoid clearing on first load
+//   try{
+//     const s=await api('/api/stats');
+//     if(s && s.total>0){
+//       toast('Page reloaded — database cleared for fresh session','inf');
+//       await api('/api/reset',{method:'POST'});
+//       const r=await api('/api/load-data',{method:'POST'});
+//       toast(r.message,'ok');
+//     } else if(s && s.total===0){
+//       const r=await api('/api/load-data',{method:'POST'});
+//       toast(r.message,'ok');
+//     }
+//   }catch(e){}
+// });
+
+// ── SEND EMAILS ──────────────────────────────────────────────────
+async function sendEmails(){
+  if(!confirm('Send emails to Fast-Track, Standard, and Review candidates?\n\nRequires:\n• credentials.json (Gmail OAuth)\n• GROQ_API_KEY in .env')) return;
+  toast('Starting email campaign…','inf');
+  try{
+    const r=await api('/api/emails/send',{method:'POST'});
+    toast(r.message,'ok');
+  }catch(e){toast('Email failed: '+e.message,'err');}
+}
+
+// ── DASHBOARD ────────────────────────────────────────────────────
+async function loadDash(){
+  document.getElementById('sg').innerHTML='<div class="loading"><div class="spin"></div> Loading…</div>';
+  const [stats,lb]=await Promise.all([api('/api/stats'),api('/api/leaderboard?n=20')]);
+  if(!stats) return;
+  const td=stats.tier_distribution||{};
+  document.getElementById('sg').innerHTML=`
+    <div class="sc p"><div class="lbl">Total</div><div class="val">${stats.total||0}</div><div class="sub">Applications</div></div>
+    <div class="sc g"><div class="lbl">Fast-Track</div><div class="val">${td['fast-track']||0}</div><div class="sub">Score ≥ 70</div></div>
+    <div class="sc b"><div class="lbl">Standard</div><div class="val">${td['standard']||0}</div><div class="sub">Score 50–69</div></div>
+    <div class="sc y"><div class="lbl">Review</div><div class="val">${td['review']||0}</div><div class="sub">Score 30–49</div></div>
+    <div class="sc r"><div class="lbl">Reject</div><div class="val">${td['reject']||0}</div><div class="sub">Score < 30</div></div>
+    <div class="sc r"><div class="lbl">AI Flagged</div><div class="val">${stats.ai_flagged||0}</div><div class="sub">ChatGPT detected</div></div>
+    <div class="sc"><div class="lbl">Avg Score</div><div class="val" style="color:var(--accent2)">${stats.average_score||0}</div><div class="sub">out of 100</div></div>
+    <div class="sc g"><div class="lbl">Emails Sent</div><div class="val">${stats.emails_sent||0}</div><div class="sub">Qualified only</div></div>
+  `;
+  const total=stats.total||1;
+  const tiers=[{s:'fast-track',l:'Fast-Track',c:'#10b981'},{s:'standard',l:'Standard',c:'#3b82f6'},{s:'review',l:'Review',c:'#f59e0b'},{s:'reject',l:'Reject',c:'#ef4444'}];
+  document.getElementById('tier-chart').innerHTML=tiers.map(t=>{
+    const n=td[t.s]||0,pct=Math.round(n/total*100);
+    return `<div class="brow"><span class="blbl">${t.l}</span><div class="btrk"><div class="bfll" style="width:${pct}%;background:${t.c}">${pct>6?pct+'%':''}</div></div><span class="bcnt">${n}</span></div>`;
+  }).join('');
+  const es=stats.email_status||{};
+  const ests=[{s:'pending',c:'#6b7280'},{s:'sent',c:'#3b82f6'},{s:'replied',c:'#10b981'},{s:'completed',c:'#6366f1'}];
+  document.getElementById('email-chart').innerHTML=ests.map(t=>{
+    const n=es[t.s]||0,pct=Math.round(n/total*100);
+    return `<div class="brow"><span class="blbl">${t.s}</span><div class="btrk"><div class="bfll" style="width:${pct}%;background:${t.c}">${pct>6?pct+'%':''}</div></div><span class="bcnt">${n}</span></div>`;
+  }).join('');
+  if(lb) document.getElementById('lb-body').innerHTML=renderTable(lb.leaderboard||[]);
+}
+
+// ── CANDIDATES ───────────────────────────────────────────────────
+function debSearch(v){clearTimeout(stimer);stimer=setTimeout(()=>{curSearch=v;curPage=1;loadCands();},380);}
+function setF(t){curFilter=t;curPage=1;document.querySelectorAll('.fb').forEach(b=>b.classList.remove('active'));event.target.classList.add('active');loadCands();}
+function chPage(d){const np=curPage+d;if(np<1||np>totalPg)return;curPage=np;loadCands();}
+
+async function loadCands(){
+  document.getElementById('cand-body').innerHTML='<div class="loading"><div class="spin"></div> Loading…</div>';
+  let url=`/api/candidates?page=${curPage}&per_page=50`;
+  if(curFilter)url+=`&tier=${curFilter}`;
+  if(curSearch)url+=`&q=${encodeURIComponent(curSearch)}`;
+  const d=await api(url); if(!d) return;
+  totalPg=d.total_pages||1;
+  document.getElementById('pgn-info').textContent=`${(curPage-1)*50+1}–${Math.min(curPage*50,d.total)} of ${d.total}`;
+  document.getElementById('pbprev').disabled=curPage<=1;
+  document.getElementById('pbnext').disabled=curPage>=totalPg;
+  document.getElementById('cand-body').innerHTML=renderTable(d.candidates||[]);
+}
+
+function renderTable(rows){
+  if(!rows.length) return '<div class="empty"><div class="ico">🔍</div><p>No candidates</p></div>';
+  return `<table><thead><tr>
+    <th>#</th><th>Name</th><th>College / CGPA</th><th>Score</th><th>Tier</th>
+    <th>Email</th><th>AI Flag</th><th>Group</th>
+  </tr></thead><tbody>${rows.map(c=>`
+    <tr onclick="showCand(${c.id})">
+      <td style="color:var(--muted)">${c.rank||'—'}</td>
+      <td><div style="font-weight:500">${c.name}</div><div style="font-size:11px;color:var(--muted)">${c.email}</div></td>
+      <td style="font-size:12px;color:var(--muted)">${c.college||'—'}<br>${c.cgpa||'—'}</td>
+      <td>
+        <div class="score-row">
+          <span style="font-weight:600;color:${sc(c.final_score)};min-width:30px">${c.final_score}</span>
+          <div class="sbar"><div class="sf" style="width:${c.final_score}%;background:${sc(c.final_score)}"></div></div>
+        </div>
+      </td>
+      <td>${tierBadge(c.tier_slug,c.tier)}</td>
+      <td>${eBadge(c.email_status)}</td>
+      <td style="color:${c.ai_penalty>0?'#ef4444':'#10b981'};font-size:12px">${c.ai_penalty>0?'⚠ -'+c.ai_penalty:'✓'}</td>
+      <td style="font-size:11px;color:var(--muted)">${c.group_label||'—'}</td>
+    </tr>`).join('')}
+  </tbody></table>`;
+}
+
+// ── CANDIDATE MODAL ───────────────────────────────────────────────
+async function showCand(id){
+  document.getElementById('modal-body').innerHTML='<div class="loading"><div class="spin"></div> Loading…</div>';
+  document.getElementById('modal').classList.add('open');
+  const c=await api(`/api/candidates/${id}`); if(!c) return;
+  const kws=(c.tech_keywords||[]).map(k=>`<span class="kw">${k}</span>`).join('');
+  const afl=(c.ai_flags||[]).map(f=>`<span class="fl">${f}</span>`).join('');
+  const rfl=(c.red_flags||[]).map(f=>`<span class="fl">${f}</span>`).join('');
+  document.getElementById('modal-title').textContent=c.name;
+  document.getElementById('modal-body').innerHTML=`
+    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:16px">
+      <div><div style="color:var(--muted);font-size:12px">${c.email} · ${c.phone||'—'} · ${c.location||'—'}</div></div>
+      ${tierBadge(c.tier_slug,c.tier)}
+    </div>
+    <div class="sb-grid">
+      <div class="sbi"><div class="sv" style="color:${sc(c.final_score)}">${c.final_score}</div><div class="sl">Final Score</div></div>
+      <div class="sbi"><div class="sv" style="color:#6366f1">${c.score_technical}</div><div class="sl">Technical</div></div>
+      <div class="sbi"><div class="sv" style="color:#3b82f6">${c.score_answer_quality}</div><div class="sl">Quality</div></div>
+      <div class="sbi"><div class="sv" style="color:#10b981">${c.score_github}</div><div class="sl">GitHub</div></div>
+      <div class="sbi"><div class="sv" style="color:#ef4444">-${c.ai_penalty}</div><div class="sl">AI Penalty</div></div>
+      <div class="sbi"><div class="sv" style="color:#f59e0b">-${c.red_flag_penalty}</div><div class="sl">Red Flag</div></div>
+    </div>
+    <div class="dg">
+      <div class="di"><label>College</label><span>${c.college||'—'}</span></div>
+      <div class="di"><label>CGPA</label><span>${c.cgpa||'—'}</span></div>
+      <div class="di"><label>Experience</label><span>${c.years_experience||0} yrs</span></div>
+      <div class="di"><label>Response Time</label><span>${c.response_time_min||'—'} min</span></div>
+      <div class="di"><label>Email Status</label><span>${eBadge(c.email_status)} Round ${c.current_round}</span></div>
+      <div class="di"><label>GitHub</label><span>${c.github?`<a href="${c.github}" target="_blank" style="color:var(--accent2)">${c.github}</a>`:'—'}</span></div>
+    </div>
+    <div style="margin-bottom:12px"><div style="font-size:11px;color:var(--muted);text-transform:uppercase;margin-bottom:5px">Skills</div><div style="font-size:13px">${c.skills||'—'}</div></div>
+    ${kws?`<div style="margin-bottom:12px"><div style="font-size:11px;color:var(--muted);text-transform:uppercase;margin-bottom:5px">Tech Detected (AI)</div><div class="tags">${kws}</div></div>`:''}
+    <div class="ans-box"><h4>Q1: Tell us about a project you built</h4>${c.answer_1||'<em style="color:var(--muted)">No answer</em>'}</div>
+    <div class="ans-box"><h4>Q2: Describe a hard technical problem you solved</h4>${c.answer_2||'<em style="color:var(--muted)">No answer</em>'}</div>
+    ${afl?`<div style="margin-bottom:10px"><div style="font-size:11px;color:#ef4444;text-transform:uppercase;margin-bottom:5px">⚠ AI Flags</div><div class="tags">${afl}</div></div>`:''}
+    ${rfl?`<div><div style="font-size:11px;color:#f59e0b;text-transform:uppercase;margin-bottom:5px">Red Flags</div><div class="tags">${rfl}</div></div>`:''}
+  `;
+}
+
+function closeMod(e){if(e.target.id==='modal')closeModDirect();}
+function closeModDirect(){document.getElementById('modal').classList.remove('open');}
+
+// ── EMAILS ───────────────────────────────────────────────────────
+async function loadEmails(){
+  const [stats,cands]=await Promise.all([api('/api/stats'),api('/api/candidates?per_page=200&sort=final_score&order=desc')]);
+  if(!stats) return;
+  const es=stats.email_status||{};
+  document.getElementById('email-sg').innerHTML=`
+    <div class="sc"><div class="lbl">Total</div><div class="val" style="color:var(--accent2)">${stats.total||0}</div></div>
+    <div class="sc"><div class="lbl">Pending</div><div class="val" style="color:var(--muted)">${es.pending||0}</div></div>
+    <div class="sc b"><div class="lbl">Sent</div><div class="val">${es.sent||0}</div></div>
+    <div class="sc g"><div class="lbl">Replied</div><div class="val">${es.replied||0}</div></div>
+    <div class="sc p"><div class="lbl">Completed</div><div class="val">${es.completed||0}</div></div>
+    <div class="sc r"><div class="lbl">Reject (no email)</div><div class="val">${stats.tier_distribution?.reject||0}</div><div class="sub">Excluded</div></div>
+  `;
+  const rows=(cands?.candidates||[]).filter(c=>c.tier_slug!=='reject');
+  document.getElementById('email-body').innerHTML=rows.length?`<table><thead><tr>
+    <th>#</th><th>Name</th><th>Tier</th><th>Score</th><th>Email Type</th><th>Status</th><th>Round</th>
+  </tr></thead><tbody>${rows.map((c,i)=>`
+    <tr onclick="showCand(${c.id})">
+      <td style="color:var(--muted)">${i+1}</td>
+      <td><div style="font-weight:500">${c.name}</div><div style="font-size:11px;color:var(--muted)">${c.email}</div></td>
+      <td>${tierBadge(c.tier_slug,c.tier)}</td>
+      <td style="color:${sc(c.final_score)};font-weight:600">${c.final_score}</td>
+      <td style="font-size:12px;color:var(--muted)">${
+        c.tier_slug==='fast-track'?'🎯 Shortlisting':
+        c.tier_slug==='standard'?'📋 Follow-up':'❓ Clarification'
+      }</td>
+      <td>${eBadge(c.email_status)}</td>
+      <td style="color:var(--muted)">${c.current_round}/3</td>
+    </tr>`).join('')}
+  </tbody></table>`:'<div class="empty"><div class="ico">✉️</div><p>No eligible candidates</p></div>';
+}
+
+// ── ANTI-CHEAT ───────────────────────────────────────────────────
+async function loadAC(){
+  const [aif,cr,st]=await Promise.all([api('/api/flags/ai?min_penalty=5'),api('/api/flags/copyring'),api('/api/stats')]);
+  if(!aif) return;
+  document.getElementById('ac-sg').innerHTML=`
+    <div class="sc r"><div class="lbl">AI Flagged</div><div class="val">${aif.count}</div><div class="sub">ChatGPT phrases</div></div>
+    <div class="sc y"><div class="lbl">Copy Rings</div><div class="val">${cr?.clusters_found||0}</div><div class="sub">Answer sharing</div></div>
+    <div class="sc r"><div class="lbl">Eliminated</div><div class="val">${st?.eliminated||0}</div><div class="sub">3+ strikes</div></div>
+    <div class="sc g"><div class="lbl">Clean</div><div class="val">${(st?.total||0)-(aif.count||0)}</div><div class="sub">No flags</div></div>
+  `;
+  const af=aif.candidates||[];
+  document.getElementById('ai-body').innerHTML=af.length?`<table><thead><tr>
+    <th>Name</th><th>Penalty</th><th>Top Flag</th>
+  </tr></thead><tbody>${af.map(c=>`
+    <tr onclick="showCand(${c.id})">
+      <td><div style="font-size:12px;font-weight:500">${c.name}</div><div style="font-size:11px;color:var(--muted)">${c.email}</div></td>
+      <td style="color:#ef4444;font-weight:600">-${c.ai_penalty}</td>
+      <td style="font-size:11px;color:var(--muted)">${(c.ai_flags||[])[0]||'—'}</td>
+    </tr>`).join('')}
+  </tbody></table>`:'<div class="empty"><div class="ico">✅</div><p>No AI flags</p></div>';
+  const clusters=cr?.clusters||[];
+  document.getElementById('cr-body').innerHTML=clusters.length?clusters.map(cl=>`
+    <div style="padding:12px 16px;border-bottom:1px solid var(--border)">
+      <div style="font-size:12px;font-weight:600;color:#f59e0b;margin-bottom:6px">Cluster: ${cl.size} candidates</div>
+      ${(cl.members||[]).map(m=>`<div style="display:flex;justify-content:space-between;font-size:12px;color:var(--muted);padding:3px 0">
+        <span>${m.name}</span><span style="color:${sc(m.score)}">${m.score}</span>
+      </div>`).join('')}
+    </div>`).join(''):'<div class="empty"><div class="ico">✅</div><p>No copy rings</p></div>';
+}
+
+// ── INSIGHTS ─────────────────────────────────────────────────────
+async function loadInsights(){
+  const d=await api('/api/learn/history'); if(!d) return;
+  const ls=d.learnings||[];
+  document.getElementById('insights-body').innerHTML=ls.length
+    ?ls.map(l=>`
+      <div class="insight-meta">Generated after ${l.trigger_count} candidates · ${l.created_at?new Date(l.created_at).toLocaleString():''} · by ${l.generated_by||'system'}</div>
+      <div class="insight-box">${l.insight}</div>`).join('')
+    :'<div style="color:var(--muted);text-align:center;padding:30px">No insights yet. Click "Generate Now" to analyze with Groq LLaMA 3.3 70B.</div>';
+}
+
+async function triggerInsight(){
+  toast('Generating insights with Groq (free LLM)…','inf');
+  try{
+    const d=await api('/api/learn/trigger',{method:'POST'});
+    toast('Insights generated!','ok');
+    loadInsights();
+  }catch(e){toast('Failed: '+e.message+' — check GROQ_API_KEY in .env','err');}
+}
+</script>
+</body>
+</html>
